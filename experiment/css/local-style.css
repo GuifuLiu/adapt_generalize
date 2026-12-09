@@ -1,0 +1,98 @@
+.slider {
+  /* default is width 400 and margin 10 */
+	width: 400;
+	margin: 10px;
+}
+
+input.button,
+button.button {
+  padding: 10px 40px 10px 40px;
+  margin: 5px;
+  border: 1px solid black;
+  font-size: 14pt;
+  font-weight: bold;
+  background-color: #eee;
+  cursor: pointer;
+}
+
+#prolific_id {
+  width: 320px;
+  text-align: center;
+  background: transparent;
+  cursor: text;
+}
+
+#i0, #video_test-2, #instructions-part4 {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+#video_test-2, #instructions-part4 { height: 100%; }
+
+p.train-instructions {
+  margin: 50px 0 0 0;
+}
+
+.slide {
+  height: 825px;
+}
+
+.test-stimulus {
+  font-size: 2em;
+  font-weight: bold;
+  font-style: italic;
+}
+
+.err {
+	color: red;
+}
+
+/* Let the larger optional survey grow without clipping its fields. */
+#subj_info { height: auto; min-height: 825px; padding-bottom: 30px; }
+#subj_info .long_form { font-size: 22px; line-height: 1.5; }
+#subj_info .subj_info_title { font-size: 28px; font-weight: bold; }
+#subj_info textarea, #subj_info input[type="text"] {
+  width: 90%;
+  box-sizing: border-box;
+  padding: 12px;
+  font: inherit;
+}
+#subj_info p label { padding: 0; }
+#subj_info #language-help { margin-top: 6px; }
+
+/* Center the exposure check without a sentence label beside the slider. */
+#exp-attention-check, [id$="-exp-attention-check"] { margin-top: 24px; }
+.exposure-rating {
+  width: 275px;
+  padding: 15px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.exposure-rating span { display: block; width: 200px; flex-shrink: 0; }
+.exposure-rating input { width: 30px; text-align: center; }
+
+/* Stack comprehension answers while keeping each option centered. */
+.comprehension-option { display: block; text-align: center; margin: 8px 0; }
+
+/* Keep the 450px scene and both questions within the test slide. */
+.test-trial { height: auto; min-height: 825px; padding-bottom: 16px; }
+.test-trial .train-instructions { margin-top: 12px; }
+.test-trial [id$="post-canvas"] { padding-bottom: 198px; }
+.test-trial .test-attention-check { margin-top: 10px; }
+.test-trial .test-attention-check p { margin: 0 0 4px; }
+.test-trial .exposure-rating { padding-top: 10px; padding-bottom: 10px; }
+.test-trial [id$="prompt"] > p { margin: 12px 0 8px; }
+.test-trial table { border-spacing: 2px 0; }
+.test-trial .sentence-rating {
+  width: 275px;
+  padding: 10px 15px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.test-trial .sentence-rating span { flex-shrink: 0; }
