@@ -61,3 +61,9 @@ out/
 .yarn/unplugged
 .yarn/install-state.gz
 .pnp.*
+
+# Local experiment hosting: participant data, credentials and build caches
+hosting/private/
+hosting/.env
+hosting/runtime/
+__pycache__/

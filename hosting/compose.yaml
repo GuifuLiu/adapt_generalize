@@ -1,0 +1,51 @@
+services:
+  database:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lingoturk
+      POSTGRES_USER: lingoturk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: --auth-host=md5
+    command: [postgres, -c, password_encryption=md5]
+    volumes:
+      - ./private/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U lingoturk]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  lingoturk:
+    image: eclipse-temurin:8-jdk
+    user: "989801849:989801849"
+    restart: unless-stopped
+    working_dir: /app
+    command: [/app/target/universal/stage/bin/lingoturk, -Dconfig.file=/config/production.conf, -Dhttp.address=0.0.0.0, -Dhttp.port=9000, -Dpidfile.path=/dev/null]
+    stop_grace_period: 30s
+    environment:
+      PLAY_SECRET: ${PLAY_SECRET:?Set PLAY_SECRET in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      STUDY_DATA_DIR: /data/responses
+      PROLIFIC_COMPLETION_URL: ${PROLIFIC_COMPLETION_URL}
+      LINGOTURK_ADMIN_PASSWORD: ${LINGOTURK_ADMIN_PASSWORD:?Set LINGOTURK_ADMIN_PASSWORD in .env}
+    volumes:
+      - ${LINGOTURK_SOURCE:-/scratch/guiliu/Lingoturk/lingoturk}:/app
+      - ./production.conf:/config/production.conf:ro
+      - ./private/responses:/data/responses
+    ports:
+      - 127.0.0.1:9000:9000
+    depends_on:
+      database:
+        condition: service_healthy
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:9080:8080
+    volumes:
+      - ../experiment:/study/experiment:ro
+      - ../_shared:/study/_shared:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./private/caddy-data:/data
+      - ./private/caddy-config:/config
+    depends_on: [lingoturk]

@@ -242,7 +242,7 @@ function make_slides(f) {
 			this.stim = stim;
 			$("#exp-button").attr("disabled", "disabled");
 			$("#exp-video-source-mp4").attr("src", "./stimuli/" + stim.video + ".mp4");
-			$("#exp-video-source-ogg").attr("src", "./stimuli/" + stim.video + ".ogg");
+			$("#exp-video-source-ogg").attr("src", "./stimuli/" + stim.video + ".ogv");
 			$("#exp-video").trigger("load");
 			$("#exp-canvas").css({
 				"background-image": "url('" + "./stimuli/" + stim.image +  "')"
@@ -298,11 +298,17 @@ function make_slides(f) {
           "catch_trials" : exp.catch_trials,
           "system" : exp.system,
           "condition" : exp.condition,
+          "condition_id" : window.studyHost ? window.studyHost.conditionId : null,
+          "speaker_condition" : SPEAKER_CONDITION,
 				  "misread_instructions": exp.misread_instructions,
           "subject_information" : exp.subj_data,
           "prolific_id" : exp.prolific_id,
           "time_in_minutes" : (Date.now() - exp.startT)/60000
       };
+      if (window.studyHost) {
+        window.studyHost.submit(exp.data);
+        return;
+      }
       // Keep failure messages visible without the local MTurk debug dump.
       if ((failure_mode === "audio_check_failed" || failure_mode === "comprehension_check_failed")
           && (!turk.assignmentId || !turk.turkSubmitTo)) return;

@@ -1,0 +1,19 @@
+:8080, jones-2.coli.uni-saarland.de {
+    @api path /study-api/submit /study-api/health
+    handle @api {
+        reverse_proxy lingoturk:9000
+    }
+    @resources path /experiment/experiment-cond-0.html /experiment/experiment-cond-1.html /experiment/experiment-cond-2.html /experiment/experiment-cond-3.html /experiment/js/* /experiment/css/* /experiment/stimuli/* /_shared/*
+    handle @resources {
+        root * /study
+        file_server
+    }
+    handle {
+        respond "Not found" 404
+    }
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        Cache-Control no-store
+    }
+}
