@@ -7,8 +7,8 @@ folder = Path(__file__).resolve().parent
 with (folder / "test_response.csv").open("w", newline="") as test_file, (
     folder / "attention_rating.csv"
 ).open("w", newline="") as attention_file:
-    test = csv.writer(test_file)
-    attention = csv.writer(attention_file)
+    test = csv.writer(test_file, lineterminator="\n")
+    attention = csv.writer(attention_file, lineterminator="\n")
     test.writerow(["id", "modal1", "modal2", "rating1", "rating2", "rating_other",
                    "percentage", "speaker-condition", "condition"])
     attention.writerow(["id", "modal1", "modal2", "attention_rating", "percentage", "correct"])

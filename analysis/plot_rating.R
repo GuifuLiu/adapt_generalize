@@ -1,7 +1,13 @@
-# Run with Rscript from any directory. Requires ggplot2 and svglite.
+# Run with Rscript from any directory. Requires Python 3, ggplot2 and svglite.
 library(ggplot2)
+library(svglite)
 script <- sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])
 folder <- dirname(normalizePath(script))
+# Always rebuild the inputs from the current immutable response JSON files.
+python <- Sys.which("python3")
+if (!nzchar(python)) stop("Python 3 is required to refresh response data")
+status <- system2(python, shQuote(file.path(folder, "export_responses.py")))
+if (status != 0) stop("Response export failed; analysis was not regenerated")
 ratings <- read.csv(file.path(folder, "test_response.csv"), check.names = FALSE)
 panel_order <- c("cautious speaker", "confident speaker")
 
@@ -25,6 +31,10 @@ report <- c('<!DOCTYPE html><html lang="en"><meta charset="utf-8">',
   '<title>Rating curves and speaker contrasts</title>',
   '<style>body{font:17px system-ui;max-width:1200px;margin:40px auto;padding:0 20px;color:#222}svg{width:100%;height:auto}table{border-collapse:collapse;margin:20px 0}td,th{padding:10px 16px;border-bottom:1px solid #ddd;text-align:right}td:first-child,th:first-child{text-align:left}p{line-height:1.6}</style>',
   '<body><h1>Rating curves and speaker contrasts</h1>',
+  sprintf('<p>Data refreshed from hosting/private/responses on %s: %d participants and %d test trials (%d cautious; %d confident participants).</p>',
+          format(Sys.time(), "%Y-%m-%d %H:%M %Z"), length(unique(ratings$id)),
+          nrow(ratings), length(unique(ratings$id[ratings$condition == "cautious"])),
+          length(unique(ratings$id[ratings$condition == "confident"]))),
   '<p>Ratings are averaged within participant, then across participants, pooling male and female speakers. All participants are included. Shading shows pointwise 95% participant-bootstrap intervals.</p>',
   '<p>A = AUC(weak) − AUC(strong), integrating the displayed piecewise-linear curves over event probability 0–1, with ratings on 0–100. ΔA = A(cautious) − A(confident), in rating points. T is the unique positive-to-negative crossing of weak minus strong, linearly interpolated using the reference analysis rule; endpoint equalities alone do not count. ΔT = T(cautious) − T(confident), reported in probability percentage points. Positive contrasts mean greater relative preference for the weak expression, or a later crossover, for cautious speakers.</p>',
   '<p>Contrast intervals use 10,000 independent participant resamples within each condition, preserving each participant’s entire curve. ΔT intervals are conditional on both resampled conditions having identifiable crossovers; the valid-resample percentage is shown. Gray dashed lines mark the supplied pretest references.</p>')
