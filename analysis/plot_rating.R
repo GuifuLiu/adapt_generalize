@@ -1,4 +1,4 @@
-# Run with Rscript from any directory. Requires ggplot2.
+# Run with Rscript from any directory. Requires ggplot2 and svglite.
 library(ggplot2)
 script <- sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])
 folder <- dirname(normalizePath(script))
@@ -129,11 +129,14 @@ for (i in seq_along(pairs)) {
     `95% bootstrap interval` = c(paste(fmt(ci_A), collapse = " to "), paste(fmt(ci_T), collapse = " to ")),
     check.names = FALSE)
   svg_path <- tempfile(fileext = ".svg")
-  ggsave(svg_path, plot, width = 14, height = 6.5, device = grDevices::svg)
+  # Keep SVG labels as text and match the PDF device's default Helvetica.
+  ggsave(svg_path, plot + theme(text = element_text(family = "Helvetica")),
+         width = 14, height = 6.5, device = svglite::svglite)
   svg <- readLines(svg_path, warn = FALSE)
   svg <- svg[seq.int(grep("^<svg", svg)[1], length(svg))]
-  # Cairo glyph/clip IDs must be unique when two SVGs share an HTML page.
+  # Clip IDs must be unique when two SVGs share an HTML page.
   svg <- gsub('id="', paste0('id="pair', i, '_'), svg, fixed = TRUE)
+  svg <- gsub("id='", paste0("id='pair", i, "_"), svg, fixed = TRUE)
   svg <- gsub('href="#', paste0('href="#pair', i, '_'), svg, fixed = TRUE)
   svg <- gsub('url(#', paste0('url(#pair', i, '_'), svg, fixed = TRUE)
   unlink(svg_path)
