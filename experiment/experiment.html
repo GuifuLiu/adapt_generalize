@@ -244,10 +244,10 @@ function previewAllPages() {
 		</div>
 		<a href="#" onclick="$('#exp-video').trigger('play');return false;">Replay video</a>
         <div id="exp-attention-check" style="display:none">
-            <p id="exp-attention-question">How likely do you think it is that the girl will get the ball she wants?</p>
+            <p id="exp-attention-question">How likely is it that the girl will get the ball she wants?</p>
             <div class="exposure-rating">
                 <span id="exp-slider" role="group" aria-labelledby="exp-attention-question"></span>
-                <input type="text" id="exp-slider-val" value="0" disabled="disabled" aria-label="Likelihood rating">
+                <input type="text" id="exp-slider-val" value="" disabled="disabled" aria-label="Likelihood rating">
             </div>
         </div>
 		
@@ -280,10 +280,10 @@ function previewAllPages() {
 		</div>
 
       <div id="post-attention-check" class="test-attention-check" style="display:none">
-        <p id="post-attention-question">How likely do you think it is that the girl will get the ball she wants?</p>
+        <p id="post-attention-question">How likely is it that the girl will get the ball she wants?</p>
         <div class="exposure-rating">
           <span id="post-slider" role="group" aria-labelledby="post-attention-question"></span>
-          <input type="text" id="post-slider-val" value="0" disabled="disabled" aria-label="Likelihood rating">
+          <input type="text" id="post-slider-val" value="" disabled="disabled" aria-label="Likelihood rating">
         </div>
       </div>
 
@@ -314,7 +314,7 @@ function previewAllPages() {
 				</table>
 				
 		      </div>
-	    <input type="button" onclick="_s.button()" class="button" value="Next">
+	    <input type="button" onclick="_s.button()" class="button" value="Next" id="post-button" disabled>
 			</div>
   </div>
 
@@ -324,7 +324,7 @@ function previewAllPages() {
     <div class="long_form">
       <div class="subj_info_title">Additional information</div>
       <p class="info">Answering these questions is optional, but will help us understand your answers.</p>
-      <p>Did you read the instructions and do you think you did the task correctly?</p>
+      <p>Did you read the instructions and do you think you did the task correctly?<br>We will not reject your submission depending on your answer, so please answer honestly.</p>
       <label><input type="radio" name="assess" value="No"> No</label>
       <label><input type="radio" name="assess" value="Yes"> Yes</label>
       <label><input type="radio" name="assess" value="Confused"> I was confused</label>

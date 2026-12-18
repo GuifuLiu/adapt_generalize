@@ -10,7 +10,19 @@ var reverse_sent_order = _.sample([true, false]);
 
 var post_trial_idxs = _.range(percentages.length * test_pairs.length * colors.length);
 
-var post_catch_trial_idxs = _.sample(post_trial_idxs, 9);
+function target_probability(stim) {
+    var blue = Number(stim.percentage_blue);
+    return stim.color === "blue" ? blue : 100 - blue;
+}
+
+// Keep impossible scenes in the sentence task, but never ask an attention
+// question about a target colour that has no balls in the machine.
+var eligible_post_trial_idxs = _.filter(post_trial_idxs, function(index) {
+    var color = colors[index % colors.length];
+    var percentage = percentages[Math.floor(index / colors.length) % percentages.length];
+    return target_probability({color: color, percentage_blue: percentage}) > 0;
+});
+var post_catch_trial_idxs = _.sample(eligible_post_trial_idxs, 9);
 
 
 
@@ -41,18 +53,44 @@ function build_trials() {
 }
 
 
-// The likelihood slider is independent of the three sentence ratings.
+var exposure_video_finished = false;
+
+function attention_complete(stim) {
+    return !stim.catch_trial || stim.attention_rating !== null;
+}
+
+function update_trial_continue(stim, prefix) {
+    var ready = attention_complete(stim);
+    if (prefix === "exp") {
+        ready = ready && exposure_video_finished;
+    } else {
+        var total = $("#slider_1").slider("value") + $("#slider_2").slider("value") + $("#slider_3").slider("value");
+        ready = ready && total >= .99;
+    }
+    $("#" + prefix + "-button").prop("disabled", !ready);
+}
+
+// Null means unanswered; an explicit zero is a valid likelihood response.
 function setup_attention_rating(stim, prefix) {
     $("#" + prefix + "-attention-check").toggle(!!stim.catch_trial);
-    $("#" + prefix + "-slider-val").val(0);
-    stim.attention_rating = stim.catch_trial ? 0 : null;
+    $("#" + prefix + "-slider-val").val("");
+    stim.attention_rating = null;
     if (stim.catch_trial) {
+        if (!(target_probability(stim) > 0)) {
+            throw new Error("Attention checks require a positive target probability");
+        }
         var slider_id = "#" + prefix + "-slider";
+        // Reconfiguring an existing widget can call its OLD change handler
+        // with zero, overwriting an exposure response already in the results.
+        if ($(slider_id).hasClass("ui-slider")) $(slider_id).slider("destroy");
         utils.make_slider(slider_id, function(event, ui) {
+            // Widget initialization and programmatic resets are not answers.
+            if (!event.originalEvent || (prefix === "exp" && !exposure_video_finished)) return;
             stim.attention_rating = Math.round(ui.value * 100);
             $("#" + prefix + "-slider-val").val(stim.attention_rating);
+            update_trial_continue(stim, prefix);
         });
-        $(slider_id).slider("value", 0);
+        $(slider_id).slider("option", "disabled", prefix === "exp");
         $(slider_id + " .ui-slider-handle").attr("aria-label", "Likelihood that the girl gets the ball she wants");
     }
 }
@@ -153,6 +191,7 @@ function make_slides(f) {
 		$("#sent_1").text(stim["sentences"][0][1]);
 		$("#sent_2").text(stim["sentences"][1][1]);
 		
+        $("#post-button").prop("disabled", true);
         setup_attention_rating(stim, "post");
 
 		var callback = function () {
@@ -167,17 +206,20 @@ function make_slides(f) {
 		
 			var perc = Math.round($(this).slider("option", "value") * 100);
 			$("#" + $(this).attr("id") + "_val").val(perc);
+			update_trial_continue(stim, "post");
 		
 		}
 		utils.make_slider("#slider_1", callback);			
 		utils.make_slider("#slider_2", callback);
 		utils.make_slider("#slider_3", callback);
+        update_trial_continue(stim, "post");
 		
 		$("#post_trial").fadeIn(700);
   };
 	
 	
 	var button_trial = function() {
+        if (!attention_complete(this.stim)) return;
         var total = $("#slider_1").slider("option", "value") + $("#slider_2").slider("option", "value") + $("#slider_3").slider("option", "value");
         if (total < .99) {
             $(".err").show();
@@ -240,6 +282,7 @@ function make_slides(f) {
 			$("#exp_trial-content").show();
 			
 			this.stim = stim;
+			exposure_video_finished = false;
 			$("#exp-button").attr("disabled", "disabled");
 			$("#exp-video-source-mp4").attr("src", "./stimuli/" + stim.video + ".mp4");
 			$("#exp-video-source-ogg").attr("src", "./stimuli/" + stim.video + ".ogv");
@@ -259,10 +302,11 @@ function make_slides(f) {
 			
     },
     button : function() {
+        if (!exposure_video_finished || !attention_complete(this.stim)) return;
         this.stim.catch_trial = this.stim.catch_trial ? 1 : 0;
         // Likelihood ratings have no pass/fail criterion.
         this.stim.catch_trial_answer_correct = null;
-        exp.data_exp_trials.push(this.stim);
+        exp.data_exp_trials.push(_.extend({}, this.stim));
         var t = this;
         $("#exp_trial").fadeOut(300, function() {
             window.setTimeout(function() { _stream.apply(t); }, 700);
@@ -376,7 +420,10 @@ function init() {
 	}
 	
 	$("#exp-video").bind("ended", function() {
-		$("#exp-button").attr("disabled", null);
+		if (_s.name !== "exp_trial") return;
+        exposure_video_finished = true;
+        if (_s.stim.catch_trial) $("#exp-slider").slider("enable");
+        update_trial_continue(_s.stim, "exp");
 		
 	});
 	

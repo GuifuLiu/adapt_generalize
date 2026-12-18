@@ -51,12 +51,14 @@ p.train-instructions {
 
 /* Let the larger optional survey grow without clipping its fields. */
 #subj_info { height: auto; min-height: 825px; padding-bottom: 30px; }
-#subj_info .long_form { font-size: 22px; line-height: 1.5; }
-#subj_info .subj_info_title { font-size: 28px; font-weight: bold; }
+#subj_info .long_form { font-size: 18px; line-height: 1.4; }
+#subj_info .subj_info_title { font-size: 24px; font-weight: bold; }
+#subj_info p { margin: 14px 0; }
+#subj_info .button { font-size: 18px; }
 #subj_info textarea, #subj_info input[type="text"] {
   width: 90%;
   box-sizing: border-box;
-  padding: 12px;
+  padding: 8px;
   font: inherit;
 }
 #subj_info p label { padding: 0; }

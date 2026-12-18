@@ -70,7 +70,9 @@ The pairs are `might`/`probably` and `could`/`think`; the blue percentages are
 0, 10, 25, 40, 50, 60, 75, 90 and 100. Participants distribute 100 points across
 the two sentences and “something else.” Nine randomly selected test trials also
 ask the separate likelihood question. Trial order is shuffled, and sentence
-display order is randomized once per participant.
+display order is randomized once per participant. Attention questions are sampled
+only from scenes whose target-colour probability is greater than 0%; the full
+36-trial sentence task still includes impossible target scenes.
 
 New response files identify the exact page in `payload.study`
 (`adapt-generalize-cond-0` through `adapt-generalize-cond-3`) and record
@@ -205,6 +207,29 @@ Play's PID file is disabled because Docker owns the process lifecycle, preventin
 a stale PID file from blocking recovery after an interrupted shutdown.
 
 ## Response storage
+
+On 18 December 2026, the attention checks were updated in the served files without
+restarting hosting or the Cloudflare tunnel. Exposure likelihood sliders remain
+disabled until the video ends. Continue/Next requires an explicit likelihood
+answer on attention trials; test trials also require the sentence points to be
+allocated. Unanswered likelihoods start as `null` with a blank display; a deliberate
+0 is accepted and saved as 0. The question now starts “How likely is it…”.
+
+A browser regression test reproduced an exposure recording bug in the previous
+code: reinitializing the slider could invoke the previous trial's callback with
+0 and overwrite an already logged exposure response. The updated code destroys
+the previous widget before initialization, ignores programmatic resets, and logs
+a copy of each exposure response. Existing saved response files were not changed;
+their overwritten values cannot be recovered from those files alone.
+
+Full browser runs through the unchanged public URL passed for all four conditions
+after this update. Real keyboard and mouse responses of 0, 1, 50, 99 and 100
+matched the saved exposure and test `attention_rating` fields exactly, including
+after subsequent trial resets and the existing interrupted-save/reload retry.
+The checks also verified disabled controls before video completion, rejection of
+unanswered attention trials in both button handlers, six exposure and nine test
+checks with positive target probabilities, and the revised question wording.
+Synthetic verification records were removed afterward.
 
 Completed responses are saved on this host under:
 
