@@ -1,6 +1,6 @@
 # Response review
 
-Source: all 136 JSON submissions currently in `hosting/private/responses` (reviewed 2026-12-19). There are 135 unique participants with complete test data (4,860 test trials). One additional submission has no trials and `failure_mode = audio_check_failed`; the same participant subsequently completed the study. The existing analysis includes all recorded trials without attention-based exclusions.
+Source: all 149 JSON submissions currently in `hosting/private/responses` (reviewed 2026-12-19). There are 148 unique participants with complete test data (5,328 test trials). One additional submission has no trials and `failure_mode = audio_check_failed`; the same participant subsequently completed the study. The existing analysis includes all recorded trials without attention-based exclusions.
 
 ## Attention ratings
 
@@ -8,15 +8,34 @@ The existing export marks a response correct when it is within **20 percentage p
 
 | Phase | Recorded checks | Failed | Failure rate | Participants with any failure |
 | --- | ---: | ---: | ---: | ---: |
-| Test | 1,221 | 80 | 6.55% | 43 / 135 (31.85%) |
-| Exposure | 808 | 84 | 10.40% | 44 / 135 (32.59%) |
-| Combined | 2,029 | 164 | 8.08% | 64 / 135 (47.41%) |
+| Test | 1,338 | 84 | 6.28% | 46 / 148 (31.08%) |
+| Exposure | 884 | 99 | 11.20% | 53 / 148 (35.81%) |
+| Combined | 2,222 | 183 | 8.24% | 73 / 148 (49.32%) |
 
-Two participants failed more than half of their combined checks. This is a descriptive count, not an exclusion rule. Check counts vary: three participants have 11 test checks instead of 9, and two have 5 exposure checks instead of 6. In each case the number of recorded ratings matches the number of flagged catch trials; these are not missing ratings on flagged trials.
+2 participants failed more than half of their combined checks. This is a descriptive count, not an exclusion rule.
+
+Recorded test checks per participant: 9 checks for 145 participants; 11 checks for 3 participants.
+
+Recorded exposure checks per participant: 4 checks for 1 participants; 5 checks for 2 participants; 6 checks for 145 participants.
+
+The number of recorded ratings matches the number of flagged catch trials for every participant and phase.
+
+## `asses` responses
+
+Denominator: completed participants.
+
+| Response | Count | Percentage |
+| --- | ---: | ---: |
+| Yes | 143 | 96.62% |
+| No | 5 | 3.38% |
+| Confused | 0 | 0.00% |
+| Missing | 0 | 0.00% |
+
+The additional audio-check-failure submission has no `asses` value.
 
 ## Notable comments
 
-Exact comment text from the response JSON, including original spelling and literal escape sequences:
+Exact comment text from the response JSON, including original spelling and literal escape sequences. Newly reviewed responses add no further substantive concerns.
 
 Participant `6a98706c1c22082957be55ae`:
 
