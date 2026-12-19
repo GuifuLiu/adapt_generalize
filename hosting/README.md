@@ -396,3 +396,38 @@ To check a specific condition, set `STUDY_CONDITION_ID` to 0, 1, 2 or 3 for
 STUDY_CONDITION_ID=3 STUDY_BASE_URL=https://pcs-ant-hunter-avenue.trycloudflare.com python3 verify_api.py
 STUDY_CONDITION_ID=3 STUDY_BASE_URL=https://pcs-ant-hunter-avenue.trycloudflare.com PYTHONPATH="$PWD/runtime/python" PLAYWRIGHT_BROWSERS_PATH="$PWD/runtime/browsers" python3 verify_browser.py
 ```
+
+## All-pages previews and missing-scene investigation (18 December 2026)
+
+Open `experiment/experiment-0.html` through `experiment/experiment-3.html`
+from the filesystem to preview the corresponding `experiment-cond-N.html`.
+Each preview shows all instructions, 25 exposure trials, 36 test trials and the
+questionnaire together, with the correct exposure profile and speaker. Order,
+colours and attention-check assignment are randomized on reload, as in the
+study; these pages do not reconstruct an individual participant's sequence.
+Video controls and sliders are available for inspection; navigation/submission
+buttons are disabled and the hosting submission adapter is omitted. These are
+local previews; the public server's existing route allowlist does not serve them.
+
+The reported male-photo-only test scene was investigated without changing the
+live experiment. All 18 scene GIFs decode locally, and a public recheck using
+GET requests returned HTTP 200 and valid GIF headers for all 18 scene URLs. Chromium rendered all
+36 test backgrounds at 600 × 450 in each of the four conditions (144 cases).
+There was no reproducible missing asset or trial-specific path/layout error.
+
+Blocking scene GIF downloads in Chromium reproduced the reported appearance:
+the male portrait remained, but the machine, girl and speech bubble disappeared.
+The portrait is a separate `<img>` in the HTML; `js/template.js` sets the rest
+of the scene as the `#post-canvas` CSS background. No background-load check,
+retry or scene-ready requirement protects the test response. In addition,
+`_shared/preload.js` calls undefined `$z.log` on image errors, raising a JavaScript
+error and stopping that preload worker instead of continuing its queue.
+These are code weaknesses in handling download failures. The participant's exact
+failure cannot be attributed to their device, network or the tunnel without
+browser/network evidence from that session; current successful checks cannot
+rule out an earlier transient delivery failure.
+
+All four new preview pages passed browser checks for 25/36 trials, six/nine
+attention questions, matching speaker portraits, unique element IDs and no
+JavaScript errors or study API requests. No synthetic participant responses
+were submitted during these image/preview checks.
