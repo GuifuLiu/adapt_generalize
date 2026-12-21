@@ -10,7 +10,7 @@ with (folder / "test_response.csv").open("w", newline="") as test_file, (
     test = csv.writer(test_file, lineterminator="\n")
     attention = csv.writer(attention_file, lineterminator="\n")
     test.writerow(["id", "modal1", "modal2", "rating1", "rating2", "rating_other",
-                   "percentage", "speaker-condition", "condition"])
+                   "percentage", "speaker-condition", "condition", "color"])
     attention.writerow(["id", "modal1", "modal2", "attention_rating", "percentage", "correct"])
     for path in sorted((folder.parent / "hosting/private/responses").glob("*.json")):
         payload = json.loads(path.read_text())["payload"]
@@ -26,8 +26,10 @@ with (folder / "test_response.csv").open("w", newline="") as test_file, (
                     test.writerow([participant, modal1, modal2, trial["rating1"],
                                    trial["rating2"], trial["rating_other"], percentage,
                                    data["speaker_condition"],
-                                   {"probably": "confident", "might": "cautious"}[data["condition"]]])
+                                   {"probably": "confident", "might": "cautious"}[data["condition"]],
+                                   trial["color"]])
                 rating = trial.get("attention_rating")
                 if rating is not None:
-                    correct = abs(rating - percentage * 100) <= 20 + 1e-9
+                    # Inclusive tolerance of 30 percentage points on the 0–100 scale.
+                    correct = abs(rating - percentage * 100) <= 30 + 1e-9
                     attention.writerow([participant, modal1, modal2, rating, percentage, correct])

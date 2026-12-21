@@ -9,6 +9,57 @@ if (!nzchar(python)) stop("Python 3 is required to refresh response data")
 status <- system2(python, shQuote(file.path(folder, "export_responses.py")))
 if (status != 0) stop("Response export failed; analysis was not regenerated")
 ratings <- read.csv(file.path(folder, "test_response.csv"), check.names = FALSE)
+attention <- read.csv(file.path(folder, "attention_rating.csv"))
+# Python's CSV writer uses True/False; parse these explicitly for R.
+stopifnot(all(tolower(attention$correct) %in% c("true", "false")))
+attention$correct <- tolower(attention$correct) == "true"
+minimum_attention_accuracy <- 0.7
+# Compare responses to the same target probability across the two colors.
+# Match by expression label (not slider position); keep each pair's "other"
+# response separate. Average duplicate cells before pairing available colors.
+correlation_long <- rbind(
+  data.frame(ratings[c("id", "percentage", "color")],
+             pair = paste(pmin(ratings$modal1, ratings$modal2),
+                          pmax(ratings$modal1, ratings$modal2), sep = "_"),
+             expression = ratings$modal1, rating = ratings$rating1),
+  data.frame(ratings[c("id", "percentage", "color")],
+             pair = paste(pmin(ratings$modal1, ratings$modal2),
+                          pmax(ratings$modal1, ratings$modal2), sep = "_"),
+             expression = ratings$modal2, rating = ratings$rating2),
+  data.frame(ratings[c("id", "percentage", "color")],
+             pair = paste(pmin(ratings$modal1, ratings$modal2),
+                          pmax(ratings$modal1, ratings$modal2), sep = "_"),
+             expression = "other", rating = ratings$rating_other)
+)
+color_means <- aggregate(rating ~ id + percentage + color + pair + expression,
+                         correlation_long, mean)
+matched <- merge(color_means[color_means$color == "blue", ],
+                 color_means[color_means$color == "orange", ],
+                 by = c("id", "percentage", "pair", "expression"),
+                 suffixes = c("_blue", "_orange"))
+eligibility <- do.call(rbind, lapply(sort(unique(ratings$id)), function(id) {
+  x <- matched[matched$id == id, ]
+  r <- if (nrow(x) >= 2 && sd(x$rating_blue) > 0 && sd(x$rating_orange) > 0)
+    cor(x$rating_blue, x$rating_orange, method = "pearson") else NA_real_
+  # Pool all recorded test and exposure checks. Missing checks cannot pass.
+  checks <- attention$correct[attention$id == id]
+  attention_accuracy <- if (length(checks)) mean(checks) else NA_real_
+  correlation_pass <- is.finite(r) && r >= 0.6
+  attention_pass <- is.finite(attention_accuracy) &&
+    attention_accuracy >= minimum_attention_accuracy
+  data.frame(id = id, condition = unique(ratings$condition[ratings$id == id]),
+             matched_ratings = nrow(x), color_correlation = r,
+             attention_checks = length(checks), attention_correct = sum(checks),
+             attention_accuracy = attention_accuracy,
+             correlation_pass = correlation_pass, attention_pass = attention_pass,
+             included = correlation_pass && attention_pass)
+}))
+write.csv(eligibility, file.path(folder, "participant_color_correlations.csv"), row.names = FALSE)
+total_participants <- nrow(eligibility)
+total_trials <- nrow(ratings)
+ratings <- ratings[ratings$id %in% eligibility$id[eligibility$included], ]
+if (!all(c("cautious", "confident") %in% ratings$condition))
+  stop("Both conditions need participants passing correlation and attention criteria")
 panel_order <- c("cautious speaker", "confident speaker")
 
 # Reuse the reference plotting function without executing its reports or fits.
@@ -35,7 +86,11 @@ report <- c('<!DOCTYPE html><html lang="en"><meta charset="utf-8">',
           format(Sys.time(), "%Y-%m-%d %H:%M %Z"), length(unique(ratings$id)),
           nrow(ratings), length(unique(ratings$id[ratings$condition == "cautious"])),
           length(unique(ratings$id[ratings$condition == "confident"]))),
-  '<p>Ratings are averaged within participant, then across participants, pooling male and female speakers. All participants are included. Shading shows pointwise 95% participant-bootstrap intervals.</p>',
+  sprintf('<p>Included %d of %d participants (%d of %d test trials), requiring Pearson r &gt;= 0.6 between blue and orange responses matched by target-color probability, expression pair, and expression (including other). Duplicate cells are averaged; only matched cells enter the correlation, pooled across both expression pairs. Undefined correlations are excluded. Per-participant correlations and inclusion decisions are saved in participant_color_correlations.csv.</p>',
+          length(unique(ratings$id)), total_participants, nrow(ratings), total_trials),
+  sprintf('<p>Participants must also answer at least %.0f%% of their recorded test and exposure attention checks correctly, pooled across phases. Correct means within ±30 percentage points (inclusive) of the target-color probability. Participants with no recorded checks are excluded. The participant CSV includes attention counts, accuracy, and separate pass flags for both criteria.</p>',
+          minimum_attention_accuracy * 100),
+  '<p>Ratings are averaged within participant, then across included participants, pooling male and female speakers. Shading shows pointwise 95% participant-bootstrap intervals.</p>',
   '<p>A = AUC(weak) − AUC(strong), integrating the displayed piecewise-linear curves over event probability 0–1, with ratings on 0–100. ΔA = A(cautious) − A(confident), in rating points. T is the unique positive-to-negative crossing of weak minus strong, linearly interpolated using the reference analysis rule; endpoint equalities alone do not count. ΔT = T(cautious) − T(confident), reported in probability percentage points. Positive contrasts mean greater relative preference for the weak expression, or a later crossover, for cautious speakers.</p>',
   '<p>Contrast intervals use 10,000 independent participant resamples within each condition, preserving each participant’s entire curve. ΔT intervals are conditional on both resampled conditions having identifiable crossovers; the valid-resample percentage is shown. Gray dashed lines mark the supplied pretest references.</p>')
 results <- list()

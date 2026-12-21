@@ -1,10 +1,20 @@
 # Response review
 
-Source: all 149 JSON submissions currently in `hosting/private/responses` (reviewed 2026-12-19). There are 148 unique participants with complete test data (5,328 test trials). One additional submission has no trials and `failure_mode = audio_check_failed`; the same participant subsequently completed the study. The existing analysis includes all recorded trials without attention-based exclusions.
+## Current analysis inclusion (2026-12-21)
+
+The plots and contrasts now include only participant IDs with **Pearson r ≥ 0.6** between test responses for blue and orange at the same target-color probability. Responses are matched by target probability, expression pair, and expression label, including each pair's `other` response, then pooled into one correlation per participant. Orange target probability is `1 - percentage_blue`. Slider order does not affect matching. Repeated cells are averaged before matching; unmatched cells are omitted from the correlation. Undefined correlations are excluded.
+
+Of 161 participants with test data, **120 are included** (58 cautious, 62 confident), contributing 4,320 of 5,796 test trials. The other 41 are excluded (23 cautious, 18 confident). There are 54 matched response values per participant when all cells are present; seven participants have 42–51 matched values. Inclusion is determined once per participant and applies to both expression-pair analyses. Participants must also have **at least 70% correct attention checks**, pooled across all recorded test and exposure checks. A response is correct within **±30 percentage points inclusive** of the named color probability (absolute error ≤30 on the 0–100 scale). Participants with no recorded attention checks are excluded. Of the 121 participants passing the correlation criterion, one fails the attention criterion.
+
+`participant_color_correlations.csv` records each ID's condition, matched response count, correlation, attention-check count, number correct, attention accuracy, separate criterion pass flags, and final inclusion decision. `test_response.csv` retains all exported test responses, with a `color` column, and `attention_rating.csv` retains all attention checks. Filtering happens in `plot_rating.R` before participant means, confidence intervals, and contrasts are calculated.
+
+## Historical response-review snapshot (2026-12-19)
+
+The attention counts and comments below describe the earlier, unfiltered snapshot, not the current included sample. Source: all 149 JSON submissions then in `hosting/private/responses` (reviewed 2026-12-19). There were 148 unique participants with complete test data (5,328 test trials). One additional submission had no trials and `failure_mode = audio_check_failed`; the same participant subsequently completed the study. At that time the analysis included all recorded trials without attention-based exclusions.
 
 ## Attention ratings
 
-The existing export marks a response correct when it is within **20 percentage points inclusive** of the probability of the named color (orange uses 100 minus percentage blue). Failure means an absolute error greater than 20 points.
+At the time of this historical snapshot, the export marked a response correct when it was within **20 percentage points inclusive** of the probability of the named color (orange uses 100 minus percentage blue). Failure in this historical table means an absolute error greater than 20 points; the current export uses the ±30-point tolerance described above.
 
 | Phase | Recorded checks | Failed | Failure rate | Participants with any failure |
 | --- | ---: | ---: | ---: | ---: |
