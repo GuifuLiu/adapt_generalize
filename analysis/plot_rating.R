@@ -13,7 +13,7 @@ attention <- read.csv(file.path(folder, "attention_rating.csv"))
 # Python's CSV writer uses True/False; parse these explicitly for R.
 stopifnot(all(tolower(attention$correct) %in% c("true", "false")))
 attention$correct <- tolower(attention$correct) == "true"
-minimum_attention_accuracy <- 0.7
+minimum_attention_accuracy <- 0.8
 # Compare responses to the same target probability across the two colors.
 # Match by expression label (not slider position); keep each pair's "other"
 # response separate. Average duplicate cells before pairing available colors.
@@ -44,7 +44,7 @@ eligibility <- do.call(rbind, lapply(sort(unique(ratings$id)), function(id) {
   # Pool all recorded test and exposure checks. Missing checks cannot pass.
   checks <- attention$correct[attention$id == id]
   attention_accuracy <- if (length(checks)) mean(checks) else NA_real_
-  correlation_pass <- is.finite(r) && r >= 0.6
+  correlation_pass <- is.finite(r) && r >= 0.8
   attention_pass <- is.finite(attention_accuracy) &&
     attention_accuracy >= minimum_attention_accuracy
   data.frame(id = id, condition = unique(ratings$condition[ratings$id == id]),
@@ -86,7 +86,7 @@ report <- c('<!DOCTYPE html><html lang="en"><meta charset="utf-8">',
           format(Sys.time(), "%Y-%m-%d %H:%M %Z"), length(unique(ratings$id)),
           nrow(ratings), length(unique(ratings$id[ratings$condition == "cautious"])),
           length(unique(ratings$id[ratings$condition == "confident"]))),
-  sprintf('<p>Included %d of %d participants (%d of %d test trials), requiring Pearson r &gt;= 0.6 between blue and orange responses matched by target-color probability, expression pair, and expression (including other). Duplicate cells are averaged; only matched cells enter the correlation, pooled across both expression pairs. Undefined correlations are excluded. Per-participant correlations and inclusion decisions are saved in participant_color_correlations.csv.</p>',
+  sprintf('<p>Included %d of %d participants (%d of %d test trials), requiring Pearson r &gt;= 0.8 between blue and orange responses matched by target-color probability, expression pair, and expression (including other). Duplicate cells are averaged; only matched cells enter the correlation, pooled across both expression pairs. Undefined correlations are excluded. Per-participant correlations and inclusion decisions are saved in participant_color_correlations.csv.</p>',
           length(unique(ratings$id)), total_participants, nrow(ratings), total_trials),
   sprintf('<p>Participants must also answer at least %.0f%% of their recorded test and exposure attention checks correctly, pooled across phases. Correct means within ±30 percentage points (inclusive) of the target-color probability. Participants with no recorded checks are excluded. The participant CSV includes attention counts, accuracy, and separate pass flags for both criteria.</p>',
           minimum_attention_accuracy * 100),
