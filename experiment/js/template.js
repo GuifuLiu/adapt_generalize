@@ -59,12 +59,14 @@ function attention_complete(stim) {
     return !stim.catch_trial || stim.attention_rating !== null;
 }
 
-function update_trial_continue(stim, prefix) {
+function update_trial_continue(stim, prefix, sentence_total) {
     var ready = attention_complete(stim);
     if (prefix === "exp") {
         ready = ready && exposure_video_finished;
     } else {
-        var total = $("#slider_1").slider("value") + $("#slider_2").slider("value") + $("#slider_3").slider("value");
+        var total = sentence_total === undefined
+            ? $("#slider_1").slider("value") + $("#slider_2").slider("value") + $("#slider_3").slider("value")
+            : sentence_total;
         ready = ready && total >= .99;
     }
     $("#" + prefix + "-button").prop("disabled", !ready);
@@ -194,21 +196,26 @@ function make_slides(f) {
         $("#post-button").prop("disabled", true);
         setup_attention_rating(stim, "post");
 
-		var callback = function () {
-		
-			var total = $("#slider_1").slider("option", "value") + $("#slider_2").slider("option", "value") + $("#slider_3").slider("option", "value");
-		
-		
-			if (total > 1.0) {
-				var other_total = total - $(this).slider("option", "value");
-				$(this).slider("option", "value", 1 - other_total);
-			}
-		
-			var perc = Math.round($(this).slider("option", "value") * 100);
-			$("#" + $(this).attr("id") + "_val").val(perc);
-			update_trial_continue(stim, "post");
-		
-		}
+		var callback = function (event, ui) {
+            // During slide, the widget still stores the PREVIOUS value.
+            // Work in integer points to avoid floating-point budget errors.
+            var other_points = 0;
+            var current = this;
+            $("#slider_1, #slider_2, #slider_3").each(function() {
+                if (this !== current) other_points += Math.round($(this).slider("value") * 100);
+            });
+            var requested = Math.round(ui.value * 100);
+            var points = Math.max(0, Math.min(requested, 100 - other_points));
+            if (points !== requested) {
+                $(this).slider("value", points / 100);
+            }
+            $("#" + this.id + "_val").val(points);
+            update_trial_continue(stim, "post", (other_points + points) / 100);
+            // Cancel the pending write when clamped, or jQuery UI overwrites
+            // our correction with the original requested value after return.
+            return points === requested;
+		};
+		$("#slider_1_val, #slider_2_val, #slider_3_val").val(0);
 		utils.make_slider("#slider_1", callback);			
 		utils.make_slider("#slider_2", callback);
 		utils.make_slider("#slider_3", callback);

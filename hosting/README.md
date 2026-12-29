@@ -10,13 +10,13 @@ controller saves the complete HTML experiment payload as an immutable JSON file.
 The temporary public study address is:
 
 ```
-https://pcs-ant-hunter-avenue.trycloudflare.com/experiment/experiment-cond-0.html
+https://chemical-wives-wellness-features.trycloudflare.com/experiment/experiment-cond-0.html
 ```
 
 Paste this full URL into Prolific when recording IDs through URL parameters:
 
 ```
-https://pcs-ant-hunter-avenue.trycloudflare.com/experiment/experiment-cond-0.html?PROLIFIC_PID={{%PROLIFIC_PID%}}&STUDY_ID={{%STUDY_ID%}}&SESSION_ID={{%SESSION_ID%}}
+https://chemical-wives-wellness-features.trycloudflare.com/experiment/experiment-cond-0.html?PROLIFIC_PID={{%PROLIFIC_PID%}}&STUDY_ID={{%STUDY_ID%}}&SESSION_ID={{%SESSION_ID%}}
 ```
 
 All four conditions reuse the same JavaScript submission adapter, LingoTurk
@@ -24,10 +24,10 @@ controller, local response directory, tunnel and completion redirect:
 
 | Condition | Exposure profile | Speaker | Public study link | Trial participants |
 | --- | --- | --- | --- | --- |
-| 0 | `probably` | Female (`f`) | [experiment-cond-0.html](https://pcs-ant-hunter-avenue.trycloudflare.com/experiment/experiment-cond-0.html) | 2 |
-| 1 | `might` | Female (`f`) | [experiment-cond-1.html](https://pcs-ant-hunter-avenue.trycloudflare.com/experiment/experiment-cond-1.html) | 3 |
-| 2 | `probably` | Male (`m`) | [experiment-cond-2.html](https://pcs-ant-hunter-avenue.trycloudflare.com/experiment/experiment-cond-2.html) | 3 |
-| 3 | `might` | Male (`m`) | [experiment-cond-3.html](https://pcs-ant-hunter-avenue.trycloudflare.com/experiment/experiment-cond-3.html) | 2 |
+| 0 | `probably` | Female (`f`) | [experiment-cond-0.html](https://chemical-wives-wellness-features.trycloudflare.com/experiment/experiment-cond-0.html) | 2 |
+| 1 | `might` | Female (`f`) | [experiment-cond-1.html](https://chemical-wives-wellness-features.trycloudflare.com/experiment/experiment-cond-1.html) | 3 |
+| 2 | `probably` | Male (`m`) | [experiment-cond-2.html](https://chemical-wives-wellness-features.trycloudflare.com/experiment/experiment-cond-2.html) | 3 |
+| 3 | `might` | Male (`m`) | [experiment-cond-3.html](https://chemical-wives-wellness-features.trycloudflare.com/experiment/experiment-cond-3.html) | 2 |
 
 For any link, append this same Prolific parameter suffix:
 
@@ -39,6 +39,34 @@ Every condition redirects to
 `https://app.prolific.com/submissions/complete?cc=CSKF5QPH` after a successful
 completed submission has been saved. Failed audio/comprehension checks are saved
 without the successful completion redirect, as in condition 0.
+
+## Hosting recovery and slider update (28 December 2026)
+
+The existing detached Cloudflare container was found stopped. Its logs show a
+graceful shutdown after SIGTERM on 22 December at 20:45 UTC; they do not establish
+who sent the signal. Restarting that same container issued the new public address
+above. The previous `pcs-ant-hunter-avenue.trycloudflare.com` address is obsolete;
+update recruitment links to the new hostname. The web, LingoTurk and database
+containers were kept running throughout, and existing participant responses were
+preserved. Both documented systemd-managed screen log viewers are active again.
+All four service containers retain Docker's `unless-stopped` restart policy.
+
+The mounted source now includes the sentence-slider correction: live readouts use
+the proposed value from the slide event, the 100-point limit clamps before the
+widget commits its value, and trial resets destroy the old widget and clear the
+readouts. Response values retain their existing 0–1 scale. No backend rebuild or
+restart was needed for these JavaScript changes.
+
+Public HTTPS checks confirmed that all four condition pages and both changed
+JavaScript files exactly match the local source. The existing API and full
+browser verification scripts passed for all four conditions, including all
+25 exposure and 36 test trials, video playback, exact saved attention ratings,
+participant IDs, interrupted-save recovery, completion redirects, and failed-audio
+saving. The scripts removed their synthetic response files after verification.
+The focused slider regression can also run against public hosting by setting
+`STUDY_BASE_URL` when invoking `experiment/tests/check_sliders.py` from the
+repository root; it exercises mouse/keyboard input without submitting responses.
+That focused regression also passed through public HTTPS for all four conditions.
 
 ## How the conditions differ
 
@@ -373,7 +401,7 @@ issuance remains blocked by external connectivity, separately from the working
 Cloudflare URL.
 
 To repeat the browser check through the public tunnel, prefix its command with
-`STUDY_BASE_URL=https://pcs-ant-hunter-avenue.trycloudflare.com`.
+`STUDY_BASE_URL=https://chemical-wives-wellness-features.trycloudflare.com`.
 
 After the 10 December recovery, the API and full browser checks passed again
 through the current public URL: video playback, all 25 exposure and 36 test
@@ -393,8 +421,8 @@ To check a specific condition, set `STUDY_CONDITION_ID` to 0, 1, 2 or 3 for
 `verify_api.py` and `verify_browser.py`. It defaults to 0. For example:
 
 ```bash
-STUDY_CONDITION_ID=3 STUDY_BASE_URL=https://pcs-ant-hunter-avenue.trycloudflare.com python3 verify_api.py
-STUDY_CONDITION_ID=3 STUDY_BASE_URL=https://pcs-ant-hunter-avenue.trycloudflare.com PYTHONPATH="$PWD/runtime/python" PLAYWRIGHT_BROWSERS_PATH="$PWD/runtime/browsers" python3 verify_browser.py
+STUDY_CONDITION_ID=3 STUDY_BASE_URL=https://chemical-wives-wellness-features.trycloudflare.com python3 verify_api.py
+STUDY_CONDITION_ID=3 STUDY_BASE_URL=https://chemical-wives-wellness-features.trycloudflare.com PYTHONPATH="$PWD/runtime/python" PLAYWRIGHT_BROWSERS_PATH="$PWD/runtime/browsers" python3 verify_browser.py
 ```
 
 ## All-pages previews and missing-scene investigation (18 December 2026)

@@ -53,6 +53,9 @@ var utils = {
 
 	make_slider: function(label, response_callback, orientation) {
 		var orientation = (orientation == null) ? "horizontal" : orientation;
+		// Destroy before rebuilding so resets cannot call the previous trial's
+		// change handler while applying new options.
+		if ($(label).hasClass("ui-slider")) $(label).slider("destroy");
 		$(label).empty();
 		$(label).slider({
 			range : "min",

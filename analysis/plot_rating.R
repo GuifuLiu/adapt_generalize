@@ -13,51 +13,46 @@ attention <- read.csv(file.path(folder, "attention_rating.csv"))
 # Python's CSV writer uses True/False; parse these explicitly for R.
 stopifnot(all(tolower(attention$correct) %in% c("true", "false")))
 attention$correct <- tolower(attention$correct) == "true"
-minimum_attention_accuracy <- 0.8
-# Compare responses to the same target probability across the two colors.
-# Match by expression label (not slider position); keep each pair's "other"
-# response separate. Average duplicate cells before pairing available colors.
+minimum_attention_accuracy <- 0.75
+maximum_mean_rating_correlation <- 0.75
+# Match expression labels across slider order and pool both target colors.
+# Each pair's "other" response is a distinct option. The fitted mean for each
+# option is calculated across all test trials of that participant.
 correlation_long <- rbind(
-  data.frame(ratings[c("id", "percentage", "color")],
-             pair = paste(pmin(ratings$modal1, ratings$modal2),
-                          pmax(ratings$modal1, ratings$modal2), sep = "_"),
-             expression = ratings$modal1, rating = ratings$rating1),
-  data.frame(ratings[c("id", "percentage", "color")],
-             pair = paste(pmin(ratings$modal1, ratings$modal2),
-                          pmax(ratings$modal1, ratings$modal2), sep = "_"),
-             expression = ratings$modal2, rating = ratings$rating2),
-  data.frame(ratings[c("id", "percentage", "color")],
-             pair = paste(pmin(ratings$modal1, ratings$modal2),
-                          pmax(ratings$modal1, ratings$modal2), sep = "_"),
-             expression = "other", rating = ratings$rating_other)
+  data.frame(id = ratings$id, expression = ratings$modal1, rating = ratings$rating1),
+  data.frame(id = ratings$id, expression = ratings$modal2, rating = ratings$rating2),
+  data.frame(id = ratings$id,
+             expression = paste("other", pmin(ratings$modal1, ratings$modal2),
+                                pmax(ratings$modal1, ratings$modal2), sep = "_"),
+             rating = ratings$rating_other)
 )
-color_means <- aggregate(rating ~ id + percentage + color + pair + expression,
-                         correlation_long, mean)
-matched <- merge(color_means[color_means$color == "blue", ],
-                 color_means[color_means$color == "orange", ],
-                 by = c("id", "percentage", "pair", "expression"),
-                 suffixes = c("_blue", "_orange"))
+correlation_long$mean_rating <- ave(correlation_long$rating,
+  correlation_long$id, correlation_long$expression, FUN = mean)
 eligibility <- do.call(rbind, lapply(sort(unique(ratings$id)), function(id) {
-  x <- matched[matched$id == id, ]
-  r <- if (nrow(x) >= 2 && sd(x$rating_blue) > 0 && sd(x$rating_orange) > 0)
-    cor(x$rating_blue, x$rating_orange, method = "pearson") else NA_real_
-  # Pool all recorded test and exposure checks. Missing checks cannot pass.
+  x <- correlation_long[correlation_long$id == id, ]
+  r <- if (nrow(x) >= 2 && sd(x$rating) > 0 && sd(x$mean_rating) > 0)
+    cor(x$rating, x$mean_rating, method = "pearson") else NA_real_
   checks <- attention$correct[attention$id == id]
   attention_accuracy <- if (length(checks)) mean(checks) else NA_real_
-  correlation_pass <- is.finite(r) && r >= 0.8
-  attention_pass <- is.finite(attention_accuracy) &&
+  # Apply only the two requested exclusion rules. An undefined correlation
+  # is not evidence that r > 0.75; absent checks cannot establish >25% wrong.
+  correlation_pass <- !is.finite(r) || r <= maximum_mean_rating_correlation
+  attention_pass <- !is.finite(attention_accuracy) ||
     attention_accuracy >= minimum_attention_accuracy
-  data.frame(id = id, condition = unique(ratings$condition[ratings$id == id]),
-             matched_ratings = nrow(x), color_correlation = r,
+  conditions <- unique(ratings$condition[ratings$id == id])
+  stopifnot(length(conditions) == 1)
+  data.frame(id = id, condition = conditions,
+             ratings = nrow(x), mean_rating_correlation = r,
              attention_checks = length(checks), attention_correct = sum(checks),
-             attention_accuracy = attention_accuracy,
+             attention_wrong = sum(!checks), attention_accuracy = attention_accuracy,
              correlation_pass = correlation_pass, attention_pass = attention_pass,
              included = correlation_pass && attention_pass)
 }))
-write.csv(eligibility, file.path(folder, "participant_color_correlations.csv"), row.names = FALSE)
+write.csv(eligibility, file.path(folder, "participant_filtering.csv"), row.names = FALSE)
 total_participants <- nrow(eligibility)
 total_trials <- nrow(ratings)
 ratings <- ratings[ratings$id %in% eligibility$id[eligibility$included], ]
+write.csv(ratings, file.path(folder, "filtered_response.csv"), row.names = FALSE)
 if (!all(c("cautious", "confident") %in% ratings$condition))
   stop("Both conditions need participants passing correlation and attention criteria")
 panel_order <- c("cautious speaker", "confident speaker")
@@ -82,14 +77,18 @@ report <- c('<!DOCTYPE html><html lang="en"><meta charset="utf-8">',
   '<title>Rating curves and speaker contrasts</title>',
   '<style>body{font:17px system-ui;max-width:1200px;margin:40px auto;padding:0 20px;color:#222}svg{width:100%;height:auto}table{border-collapse:collapse;margin:20px 0}td,th{padding:10px 16px;border-bottom:1px solid #ddd;text-align:right}td:first-child,th:first-child{text-align:left}p{line-height:1.6}</style>',
   '<body><h1>Rating curves and speaker contrasts</h1>',
-  sprintf('<p>Data refreshed from hosting/private/responses on %s: %d participants and %d test trials (%d cautious; %d confident participants).</p>',
+  sprintf('<p>Data refreshed from hosting/private/responses, hosting/private/response_history/batch1, and hosting/private/response_history/trial1 only on %s: %d participants and %d test trials (%d cautious; %d confident participants).</p>',
           format(Sys.time(), "%Y-%m-%d %H:%M %Z"), length(unique(ratings$id)),
           nrow(ratings), length(unique(ratings$id[ratings$condition == "cautious"])),
           length(unique(ratings$id[ratings$condition == "confident"]))),
-  sprintf('<p>Included %d of %d participants (%d of %d test trials), requiring Pearson r &gt;= 0.8 between blue and orange responses matched by target-color probability, expression pair, and expression (including other). Duplicate cells are averaged; only matched cells enter the correlation, pooled across both expression pairs. Undefined correlations are excluded. Per-participant correlations and inclusion decisions are saved in participant_color_correlations.csv.</p>',
+  sprintf('<p>Included %d of %d participants (%d of %d test trials). Exclude participants with more than 25%% wrong attention checks or Pearson correlation greater than 0.75 between their actual test ratings and their per-expression mean ratings. The former blue/orange correlation filter is not applied. Per-participant decisions are saved in participant_filtering.csv; included test rows are saved in filtered_response.csv.</p>',
           length(unique(ratings$id)), total_participants, nrow(ratings), total_trials),
-  sprintf('<p>Participants must also answer at least %.0f%% of their recorded test and exposure attention checks correctly, pooled across phases. Correct means within ±30 percentage points (inclusive) of the target-color probability. Participants with no recorded checks are excluded. The participant CSV includes attention counts, accuracy, and separate pass flags for both criteria.</p>',
-          minimum_attention_accuracy * 100),
+  '<p>Attention checks are pooled across test and exposure phases. Correct means within ±30 percentage points (inclusive) of the target-color probability. Exactly 25% wrong passes. Expression means pool blue and orange scenes, match expression labels regardless of slider position, and keep each pair’s other option separate. Each actual rating is paired with that participant’s mean for the same expression; one Pearson correlation pools both expression pairs and other options. Exactly r = 0.75 passes. Undefined correlations and absent attention checks do not trigger either exclusion rule.</p>',
+  sprintf('<p>Attention exclusions: %d; mean-rating correlation exclusions: %d; both: %d. Undefined correlations: %d; participants without attention checks: %d.</p>',
+          sum(!eligibility$attention_pass), sum(!eligibility$correlation_pass),
+          sum(!eligibility$attention_pass & !eligibility$correlation_pass),
+          sum(!is.finite(eligibility$mean_rating_correlation)),
+          sum(eligibility$attention_checks == 0)),
   '<p>Ratings are averaged within participant, then across included participants, pooling male and female speakers. Shading shows pointwise 95% participant-bootstrap intervals.</p>',
   '<p>A = AUC(weak) − AUC(strong), integrating the displayed piecewise-linear curves over event probability 0–1, with ratings on 0–100. ΔA = A(cautious) − A(confident), in rating points. T is the unique positive-to-negative crossing of weak minus strong, linearly interpolated using the reference analysis rule; endpoint equalities alone do not count. ΔT = T(cautious) − T(confident), reported in probability percentage points. Positive contrasts mean greater relative preference for the weak expression, or a later crossover, for cautious speakers.</p>',
   '<p>Contrast intervals use 10,000 independent participant resamples within each condition, preserving each participant’s entire curve. ΔT intervals are conditional on both resampled conditions having identifiable crossovers; the valid-resample percentage is shown. Gray dashed lines mark the supplied pretest references.</p>')

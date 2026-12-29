@@ -4,6 +4,20 @@ import json
 from pathlib import Path
 
 folder = Path(__file__).resolve().parent
+private = folder.parent / "hosting/private"
+source_directories = [private / "responses", private / "response_history/batch1",
+                      private / "response_history/trial1"]
+paths = sorted(path for directory in source_directories for path in directory.glob("*.json"))
+if any(not directory.is_dir() for directory in source_directories):
+    raise FileNotFoundError("All three response source directories must exist")
+# A submission may be copied between folders; export each submission only once.
+submissions = {}
+for path in paths:
+    payload = json.loads(path.read_text())["payload"]
+    submission = payload["submission_id"]
+    if submission in submissions and submissions[submission] != payload:
+        raise ValueError(f"Conflicting copies of submission {submission}")
+    submissions[submission] = payload
 with (folder / "test_response.csv").open("w", newline="") as test_file, (
     folder / "attention_rating.csv"
 ).open("w", newline="") as attention_file:
@@ -12,8 +26,7 @@ with (folder / "test_response.csv").open("w", newline="") as test_file, (
     test.writerow(["id", "modal1", "modal2", "rating1", "rating2", "rating_other",
                    "percentage", "speaker-condition", "condition", "color"])
     attention.writerow(["id", "modal1", "modal2", "attention_rating", "percentage", "correct"])
-    for path in sorted((folder.parent / "hosting/private/responses").glob("*.json")):
-        payload = json.loads(path.read_text())["payload"]
+    for payload in submissions.values():
         data = payload["data"]
         participant = payload["prolific"]["PROLIFIC_PID"]
         for block in ("trials", "exp_trials"):
